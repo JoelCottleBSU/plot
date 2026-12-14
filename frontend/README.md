@@ -15,7 +15,7 @@ To recreate this project with the same configuration:
 
 ```sh
 # recreate this project
-npx sv@1.7.1 create --template minimal --types ts --install npm frontend
+npx sv@1.7.1 create --template minimal --no-types --install npm frontend
 ```
 
 ## Adding features
