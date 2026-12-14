@@ -12,6 +12,8 @@ import {
   endSession,
 } from "./lib/userData.js";
 import { userFromToken } from "./lib/auth.js";
+import plants from "./data/plants.json" with { type: "json" };
+import { getPlotForUser, savePlotCells } from "./lib/plotData.js";
 
 const app = express();
 app.use(helmet());
@@ -82,6 +84,49 @@ app.post("/api/logout", async (req, res) => {
   }
   await endSession(user);
   res.json({ message: "logged out" });
+});
+
+// GET /api/plants - sends back the list of plants from plants.json (no login needed - plants are read only)
+app.get("/api/plants", (req, res) => {
+  res.json({ plants });
+});
+
+// GET /api/plot - sends back the logged in user's plot size and cells (creates an empty plot the first time)
+// the user comes from the token, never from the request body, so nobody can ask for someone else's plot
+app.get("/api/plot", async (req, res) => {
+  const user = await userFromToken(req);
+  if (!user) {
+    return res.status(401).json({ message: "Not logged in" });
+  }
+  const plot = await getPlotForUser(user);
+  res.json({ rows: plot.rows, cols: plot.cols, cells: plot.cells });
+});
+
+// PUT /api/plot - replaces the user's cells with those sent in req.body.cells
+// checks the cells match the saved plot size and each is null or a real plant id, otherwise 400
+// the size comes from the saved plot, not the request, so a user can't resize their plot by sending a longer list
+app.put("/api/plot", async (req, res) => {
+  const user = await userFromToken(req);
+  if (!user) {
+    return res.status(401).json({ message: "Not logged in" });
+  }
+
+  const plot = await getPlotForUser(user);
+  const cells = req.body.cells;
+  const plantIds = plants.map((plant) => plant.id);
+  const valid =
+    Array.isArray(cells) &&
+    cells.length === plot.rows * plot.cols &&
+    cells.every((cell) => cell === null || plantIds.includes(cell));
+
+  if (!valid) {
+    return res.status(400).json({
+      message: "Cells must match the plot size, each empty or a real plant.",
+    });
+  }
+
+  await savePlotCells(plot, cells);
+  res.json({ rows: plot.rows, cols: plot.cols, cells: plot.cells });
 });
 
 const port = process.env.PORT || 3000;

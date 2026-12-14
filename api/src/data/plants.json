@@ -1,0 +1,74 @@
+[
+  {
+    "id": "tomato",
+    "name": "Tomato",
+    "emoji": "🍅",
+    "sun": "full",
+    "goodNeighbours": ["basil"],
+    "badNeighbours": ["potato"],
+    "sowMonths": [2, 3, 4],
+    "daysToHarvest": 110,
+    "stages": [
+      { "name": "seedling", "fromDay": 0 },
+      { "name": "growing", "fromDay": 28 },
+      { "name": "flowering", "fromDay": 60 },
+      { "name": "fruiting", "fromDay": 85 }
+    ],
+    "minTempC": 10,
+    "waterNeed": "high",
+    "plantsPerCell": 1,
+    "yieldKgPerPlant": 2.5,
+    "costPerPlant": 0.5,
+    "hoursPerPlant": 3,
+    "shoppingItem": "Tomato seeds (packet)",
+    "source": "TODO: add RHS page URL"
+  },
+  {
+    "id": "basil",
+    "name": "Basil",
+    "emoji": "🌿",
+    "sun": "full",
+    "goodNeighbours": ["tomato"],
+    "badNeighbours": [],
+    "sowMonths": [4, 5],
+    "daysToHarvest": 60,
+    "stages": [
+      { "name": "seedling", "fromDay": 0 },
+      { "name": "growing", "fromDay": 14 },
+      { "name": "bushy", "fromDay": 35 },
+      { "name": "harvest", "fromDay": 55 }
+    ],
+    "minTempC": 10,
+    "waterNeed": "medium",
+    "plantsPerCell": 4,
+    "yieldKgPerPlant": 0.05,
+    "costPerPlant": 0.15,
+    "hoursPerPlant": 0.5,
+    "shoppingItem": "Basil seeds (packet)",
+    "source": "TODO: add RHS page URL"
+  },
+  {
+    "id": "potato",
+    "name": "Potato",
+    "emoji": "🥔",
+    "sun": "full",
+    "goodNeighbours": [],
+    "badNeighbours": ["tomato"],
+    "sowMonths": [3, 4],
+    "daysToHarvest": 130,
+    "stages": [
+      { "name": "sprouting", "fromDay": 0 },
+      { "name": "leafy", "fromDay": 30 },
+      { "name": "flowering", "fromDay": 70 },
+      { "name": "harvest", "fromDay": 120 }
+    ],
+    "minTempC": 4,
+    "waterNeed": "medium",
+    "plantsPerCell": 1,
+    "yieldKgPerPlant": 1.5,
+    "costPerPlant": 0.4,
+    "hoursPerPlant": 1.5,
+    "shoppingItem": "Seed potatoes (1 kg)",
+    "source": "TODO: add RHS page URL"
+  }
+]
