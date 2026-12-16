@@ -1,89 +1,148 @@
 <script>
-  import { enhance } from "$app/forms"; //makes a form submit in the background, without reloading the page
-  import { tick } from "svelte"; //lets us wait for svelte to finish updating the page
+  import { enhance } from "$app/forms";
+  import { tick } from "svelte";
+  import { checkPlacement, plotHealth } from "#lib/rules.js";
+  import { seasonView, dateForDay, prettyDate, seasonFor } from "#lib/season.js";
+  import Sprite from "#lib/Sprite.svelte";
 
-  let { data, form } = $props(); //data = what load returned (plus the user from the layout), form = what an action sent back (e.g. an error message)
+  let { data, form } = $props();
 
-  let mode = $state("login"); //which form is showing when logged out - "login" or "register"
+  let mode = $state("login");
+  let draggedId = $state(null);
+  let reasons = $state([]);
+  let cells = $derived(data.cells);
+  let sowDays = $derived(data.sowDays);
+  let startDate = $derived(data.startDate);
+  let day = $state(0);
+  let date = $derived(startDate ? dateForDay(startDate, day) : null);
+  let typical = $derived(date && data.weather ? data.weather.climate[date.slice(5)] : null);
+  let season = $derived(date && data.weather ? seasonFor(date, data.weather.location.latitude) : "");
+  let health = $derived(plotHealth(cells, data.cols, data.plants));
+  let view = $derived(seasonView(cells, sowDays, data.plants, day));
+  let saveForm;
 
-  let cells = $derived(data.cells); //the page's own copy of the cells - starts as the server's, and changes straight away when a plant is dropped
-  let saveForm; //the hidden save form, so the code can submit it (set by bind:this below)
+  //works out whether putting the dragged plant in this cell would be good, bad or neutral for its neighbours - used to colour the cells while dragging
+  function cellState(index) {
+    if (!draggedId) return "neutral";
+    return checkPlacement(cells, index, draggedId, data.cols, data.plants).state;
+  }
 
+  //runs when a plant starts being dragged - attaches the plant's id to the drag and remembers which plant it is
   function dragStart(event, plantId) {
-    //runs when a plant starts being dragged - attaches the plant's id to the drag so the drop knows what was dropped
     event.dataTransfer.setData("text/plain", plantId);
+    draggedId = plantId;
   }
 
+  //runs when a drag ends - clears the dragged plant so the highlights go away
+  function dragEnd() {
+    draggedId = null;
+  }
+
+  //runs when a plant is dropped on a cell - works out the reasons, puts the plant in that cell and records the slider day as the day it was planted, then submits the hidden form to save
   async function drop(event, index) {
-    //runs when a plant is dropped on a cell - puts the plant in that cell, then saves
-    event.preventDefault(); //stops the browser doing its own thing with the drop
-    const plantId = event.dataTransfer.getData("text/plain"); //the id attached in dragStart
-    cells = cells.with(index, plantId); //makes a new list with just this cell changed, which is what makes svelte redraw
-    await tick(); //wait for the hidden input to update with the new cells before sending
-    saveForm.requestSubmit(); //submit the hidden form from code
+    event.preventDefault();
+    const plantId = event.dataTransfer.getData("text/plain");
+    reasons = checkPlacement(cells, index, plantId, data.cols, data.plants).reasons;
+    cells = cells.with(index, plantId);
+    sowDays = sowDays.with(index, day);
+    draggedId = null;
+    await tick();
+    saveForm.requestSubmit();
   }
 
+  //runs when the start date is changed - day 0 of the simulation moves to the new date, then saves
+  async function changeStartDate(newDate) {
+    if (!newDate) return;
+    startDate = newDate;
+    await tick();
+    saveForm.requestSubmit();
+  }
+
+  //runs when a cell is clicked - empties it, then saves
   async function clearCell(index) {
-    //runs when a cell is clicked - empties it, then saves
     cells = cells.with(index, null);
+    sowDays = sowDays.with(index, null);
     await tick();
     saveForm.requestSubmit();
   }
 </script>
 
 {#if data.user}
-  <!-- logged in: show the plants and the plot -->
   <h1>Welcome back, {data.user.username}</h1>
 
   <div class="plot-area">
     <aside>
-      <!-- the plant list - each plant can be dragged onto the grid -->
       {#each data.plants as plant}
         <div
           role="button"
           tabindex="0"
           draggable="true"
           ondragstart={(event) => dragStart(event, plant.id)}
+          ondragend={dragEnd}
         >
-          {plant.emoji} {plant.name}
+          <Sprite plantId={plant.id} stageIndex={plant.stages.length - 1} size={40} />
+          {plant.name}
         </div>
       {/each}
     </aside>
 
-    <!-- the grid - the number of columns comes from the saved plot -->
     <div class="grid" style:grid-template-columns="repeat({data.cols}, 5rem)">
       {#each cells as cell, index}
-        <!-- one button per cell: ondragover must be cancelled or the browser refuses the drop, ondrop places the plant, onclick empties the cell -->
+        {@const state = cellState(index)}
         <button
           type="button"
           class="cell"
+          class:good={state === "good"}
+          class:bad={state === "bad"}
           ondragover={(event) => event.preventDefault()}
           ondrop={(event) => drop(event, index)}
           onclick={() => clearCell(index)}
+          aria-label={view[index]?.stage ?? "empty"}
+          title={view[index]?.stage ?? ""}
         >
-          {data.plants.find((plant) => plant.id === cell)?.emoji ?? ""}
+          {#if cell}
+            <Sprite plantId={cell} stageIndex={view[index]?.stageIndex ?? -1} />
+          {/if}
         </button>
       {/each}
     </div>
+    <label>Start date <input type="date" value={startDate} onchange={(event) => changeStartDate(event.target.value)} /></label>
+    <label>Day {day} <input type="range" min="0" max="365" bind:value={day} /></label>
+    {#if date}
+      <p>{prettyDate(date)}{season ? ` · ${season}` : ""}</p>
+    {/if}
+    {#if typical}
+      <p>
+        Typical weather in {data.weather.location.name}: {typical.tempMin}°C to {typical.tempMax}°C,
+        {Math.round(typical.rainChance * 100)}% chance of rain
+        (average of {data.weather.years[0]} to {data.weather.years[1]})
+      </p>
+    {/if}
+    <p>{health.good} good pairs, {health.bad} bad pairs</p>
+    {#if reasons.length}
+      <ul>
+        {#each reasons as reason}
+          <li>{reason}</li>
+        {/each}
+      </ul>
+    {/if}
   </div>
 
-  <!-- hidden form that sends the cells to the save action in +page.server.js - submitted by the code above, not by the user -->
   <form method="POST" action="?/save" use:enhance bind:this={saveForm}>
     <input type="hidden" name="cells" value={JSON.stringify(cells)} />
+    <input type="hidden" name="sowDays" value={JSON.stringify(sowDays)} />
+    <input type="hidden" name="startDate" value={startDate} />
   </form>
 {:else}
-  <!-- logged out: the welcome text and the log in / register forms -->
   <h1>Plot</h1>
   <p>Plan your allotment or garden: drag plants onto your plot, see what grows well together, and preview the season ahead.</p>
 
-  <!-- these buttons only switch which form is showing, no page change -->
   <div>
     <button type="button" onclick={() => (mode = "login")}>Log in</button>
     <button type="button" onclick={() => (mode = "register")}>Register</button>
   </div>
 
   {#if mode === "login"}
-    <!-- action="?/login" sends this form to the login action in +page.server.js -->
     <form method="POST" action="?/login" use:enhance>
       <label>Username <input name="username" value={form?.form === "login" ? form.username : ""} required /></label>
       <label>Password <input name="password" type="password" required /></label>
@@ -97,7 +156,6 @@
     </form>
   {/if}
 
-  <!-- the error from the action, only shown under the form it belongs to -->
   {#if form?.form === mode}
     <p>{form.message}</p>
   {/if}
@@ -108,6 +166,12 @@
     display: flex;
     gap: 2rem;
   }
+  aside div {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: grab;
+  }
   .grid {
     display: grid;
     grid-template-columns: repeat(4, 5rem);
@@ -117,9 +181,12 @@
     width: 5rem;
     height: 5rem;
     border: 1px solid #888;
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 2rem;
   }
+  .cell.good { background: #d9f0d3; }
+  .cell.bad { background: #f6d5d5; }
 </style>

@@ -1,23 +1,20 @@
-import { callExpress } from "#lib/server/api.js"; //imports the function from api.js that sends requests to express
+import { callExpress } from "#lib/server/api.js";
 
+//svelte kit runs this before every request (every page and form) - it reads the session cookie, asks express /api/me who the token belongs to, and puts that user in event.locals.user (or null) so every page knows who is logged in - if express doesn't recognise the token the cookie is deleted
 export async function handle({ event, resolve }) {
-  //svelte kit runs this before every request (every page and form) - event is the request coming in, resolve carries on and builds the page
-  event.locals.user = null; //locals lasts for this one request - start by assuming no one is logged in
+  event.locals.user = null;
 
-  const token = event.cookies.get("session"); //gets the users token from the session cookie (the browser sends this automatically)
+  const token = event.cookies.get("session");
 
   if (token) {
-    //only ask express if there is a token
-    const result = await callExpress("GET", "/me", null, token); //asks express /api/me who this token belongs to - null because a GET has no body
+    const result = await callExpress("GET", "/me", null, token);
 
     if (result.status === 200) {
-      //express recognised the token
-      event.locals.user = result.data.user; //stores the user so every page and form can see who is logged in
+      event.locals.user = result.data.user;
     } else {
-      //express said 401 - the token is fake or was cleared at logout
-      event.cookies.delete("session", { path: "/" }); //deletes the cookie that no longer works - path must match the one used when it was set
+      event.cookies.delete("session", { path: "/" });
     }
   }
 
-  return resolve(event); //carry on and build the page now locals.user is set
+  return resolve(event);
 }

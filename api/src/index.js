@@ -13,15 +13,13 @@ import {
 } from "./lib/userData.js";
 import { userFromToken } from "./lib/auth.js";
 import plants from "./data/plants.json" with { type: "json" };
-import { getPlotForUser, savePlotCells } from "./lib/plotData.js";
+import { getPlotForUser, savePlot } from "./lib/plotData.js";
+import { getClimate } from "./lib/weather.js";
 
 const app = express();
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json());
-
-// GET /api/health - quick check that the API is running
-app.get("/api/health", (req, res) => res.json({ ok: true }));
 
 // POST /api/register - creates a new user from the username and password sent in req.body
 // 201 created, 400 if a field is missing, 409 if the username is already taken
@@ -91,20 +89,45 @@ app.get("/api/plants", (req, res) => {
   res.json({ plants });
 });
 
+// GET /api/weather - sends back the typical weather for each day of the year (the average of the last 5 years) for the default location
+// 502 if the weather service can't be reached
+app.get("/api/weather", async (req, res) => {
+  try {
+    res.json(await getClimate());
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ message: "Could not get the weather data" });
+  }
+});
+
 // GET /api/plot - sends back the logged in user's plot size and cells (creates an empty plot the first time)
-// the user comes from the token, never from the request body, so nobody can ask for someone else's plot
+// the user comes from the token, not the request body, so nobody can ask for someone else's plot
 app.get("/api/plot", async (req, res) => {
   const user = await userFromToken(req);
   if (!user) {
     return res.status(401).json({ message: "Not logged in" });
   }
   const plot = await getPlotForUser(user);
-  res.json({ rows: plot.rows, cols: plot.cols, cells: plot.cells });
+  res.json({
+    rows: plot.rows,
+    cols: plot.cols,
+    cells: plot.cells,
+    sowDays: plot.sowDays,
+    startDate: plot.startDate,
+  });
 });
 
-// PUT /api/plot - replaces the user's cells with those sent in req.body.cells
-// checks the cells match the saved plot size and each is null or a real plant id, otherwise 400
-// the size comes from the saved plot, not the request, so a user can't resize their plot by sending a longer list
+//checks a value is a real calendar date written as "YYYY-MM-DD" - returns true or false
+function isDateString(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const date = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+// PUT /api/plot - replaces the user's cells, sowDays (the day each plant was planted) and startDate (the date of day 0) with those sent in req.body
+// 400 if they don't match the saved plot size, any cell isn't null or a real plant id, any sow day isn't null or a whole number from 0 to 3650, or the start date isn't a real date
 app.put("/api/plot", async (req, res) => {
   const user = await userFromToken(req);
   if (!user) {
@@ -113,25 +136,41 @@ app.put("/api/plot", async (req, res) => {
 
   const plot = await getPlotForUser(user);
   const cells = req.body.cells;
+  const sowDays = req.body.sowDays;
+  const startDate = req.body.startDate;
   const plantIds = plants.map((plant) => plant.id);
+  const size = plot.rows * plot.cols;
   const valid =
     Array.isArray(cells) &&
-    cells.length === plot.rows * plot.cols &&
-    cells.every((cell) => cell === null || plantIds.includes(cell));
+    cells.length === size &&
+    cells.every((cell) => cell === null || plantIds.includes(cell)) &&
+    Array.isArray(sowDays) &&
+    sowDays.length === size &&
+    sowDays.every(
+      (day) =>
+        day === null || (Number.isInteger(day) && day >= 0 && day <= 3650),
+    ) &&
+    isDateString(startDate);
 
   if (!valid) {
     return res.status(400).json({
-      message: "Cells must match the plot size, each empty or a real plant.",
+      message:
+        "Cells and sow days must match the plot size, with real plants, whole-number days and a real start date.",
     });
   }
 
-  await savePlotCells(plot, cells);
-  res.json({ rows: plot.rows, cols: plot.cols, cells: plot.cells });
+  await savePlot(plot, cells, sowDays, startDate);
+  res.json({
+    rows: plot.rows,
+    cols: plot.cols,
+    cells: plot.cells,
+    sowDays: plot.sowDays,
+    startDate: plot.startDate,
+  });
 });
 
 const port = process.env.PORT || 3000;
 
-// connect to MongoDB first, make sure the unique username index exists, then start listening
 try {
   await mongoose.connect(process.env.MONGODB_URI);
   await User.init();

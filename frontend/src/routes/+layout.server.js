@@ -1,4 +1,4 @@
+//runs on the server for every page - passes the logged in user (or null) that hooks.server.js found to every page as data.user
 export function load({ locals }) {
-  //runs on the server for every page - gets locals from svelte kit (filled in by hooks.server.js)
-  return { user: locals.user }; //passes the logged in user (or null) to every page as data.user
+  return { user: locals.user };
 }

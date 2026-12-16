@@ -70,5 +70,101 @@
     "hoursPerPlant": 1.5,
     "shoppingItem": "Seed potatoes (1 kg)",
     "source": "TODO: add RHS page URL"
+  },
+  {
+    "id": "carrot",
+    "name": "Carrot",
+    "emoji": "🥕",
+    "sun": "full",
+    "goodNeighbours": ["onion", "lettuce"],
+    "badNeighbours": [],
+    "sowMonths": [3, 4, 5, 6, 7],
+    "daysToHarvest": 90,
+    "stages": [
+      { "name": "seedling", "fromDay": 0 },
+      { "name": "growing", "fromDay": 21 },
+      { "name": "root swelling", "fromDay": 55 },
+      { "name": "ready", "fromDay": 80 }
+    ],
+    "minTempC": 7,
+    "waterNeed": "medium",
+    "plantsPerCell": 8,
+    "yieldKgPerPlant": 0.1,
+    "costPerPlant": 0.05,
+    "hoursPerPlant": 0.2,
+    "shoppingItem": "Carrot seeds (packet)",
+    "source": "TODO: add RHS page URL"
+  },
+  {
+    "id": "onion",
+    "name": "Onion",
+    "emoji": "🧅",
+    "sun": "full",
+    "goodNeighbours": ["carrot", "lettuce"],
+    "badNeighbours": ["bean"],
+    "sowMonths": [3, 4],
+    "daysToHarvest": 120,
+    "stages": [
+      { "name": "seedling", "fromDay": 0 },
+      { "name": "growing", "fromDay": 30 },
+      { "name": "bulbing", "fromDay": 70 },
+      { "name": "ready", "fromDay": 110 }
+    ],
+    "minTempC": 5,
+    "waterNeed": "low",
+    "plantsPerCell": 4,
+    "yieldKgPerPlant": 0.15,
+    "costPerPlant": 0.1,
+    "hoursPerPlant": 0.2,
+    "shoppingItem": "Onion sets (bag)",
+    "source": "TODO: add RHS page URL"
+  },
+  {
+    "id": "bean",
+    "name": "Bean",
+    "emoji": "🫘",
+    "sun": "full",
+    "goodNeighbours": ["potato"],
+    "badNeighbours": ["onion"],
+    "sowMonths": [5, 6],
+    "daysToHarvest": 75,
+    "stages": [
+      { "name": "seedling", "fromDay": 0 },
+      { "name": "climbing", "fromDay": 21 },
+      { "name": "flowering", "fromDay": 45 },
+      { "name": "pods ready", "fromDay": 65 }
+    ],
+    "minTempC": 10,
+    "waterNeed": "high",
+    "plantsPerCell": 4,
+    "yieldKgPerPlant": 0.4,
+    "costPerPlant": 0.2,
+    "hoursPerPlant": 0.5,
+    "shoppingItem": "Bean seeds (packet)",
+    "source": "TODO: add RHS page URL"
+  },
+  {
+    "id": "lettuce",
+    "name": "Lettuce",
+    "emoji": "🥬",
+    "sun": "partial",
+    "goodNeighbours": ["carrot", "onion"],
+    "badNeighbours": [],
+    "sowMonths": [3, 4, 5, 6, 7, 8],
+    "daysToHarvest": 55,
+    "stages": [
+      { "name": "seedling", "fromDay": 0 },
+      { "name": "growing", "fromDay": 14 },
+      { "name": "heading", "fromDay": 35 },
+      { "name": "ready", "fromDay": 50 }
+    ],
+    "minTempC": 5,
+    "waterNeed": "medium",
+    "plantsPerCell": 4,
+    "yieldKgPerPlant": 0.25,
+    "costPerPlant": 0.1,
+    "hoursPerPlant": 0.2,
+    "shoppingItem": "Lettuce seeds (packet)",
+    "source": "TODO: add RHS page URL"
   }
 ]
