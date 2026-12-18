@@ -3,7 +3,6 @@ import { callExpress } from "#lib/server/api.js";
 
 const COOKIE_LIFETIME = 60 * 60 * 24 * 7;
 
-//saves the token express gave us in a "session" cookie in the browser (httpOnly so browser javascript can't read it), so it is sent back with every request
 function setSession(cookies, token) {
   cookies.set("session", token, {
     path: "/",
@@ -13,7 +12,6 @@ function setSession(cookies, token) {
 }
 
 export const actions = {
-  //runs when the log in form is submitted - sends the username and password to express, and if they are right saves the session cookie
   login: async ({ request, cookies }) => {
     const formData = await request.formData();
     const username = formData.get("username");
@@ -33,7 +31,6 @@ export const actions = {
     redirect(303, "/");
   },
 
-  //runs when the hidden save form is submitted after a drop or a start date change - sends the cells, the day each was planted and the start date to express to be saved in the db
   save: async ({ request, cookies }) => {
     const token = cookies.get("session");
     const formData = await request.formData();
@@ -57,7 +54,6 @@ export const actions = {
     return { form: "save", saved: true };
   },
 
-  //runs when the register form is submitted - creates the user in express, then logs them straight in
   register: async ({ request, cookies }) => {
     const formData = await request.formData();
     const username = formData.get("username");
@@ -81,7 +77,6 @@ export const actions = {
     redirect(303, "/");
   },
 
-  //runs when the log out button is pressed - clears the token in express so it can't be used again, then deletes the cookie
   logout: async ({ cookies }) => {
     const token = cookies.get("session");
 
@@ -94,7 +89,6 @@ export const actions = {
   },
 };
 
-//runs on the server when the page is opened - gets the plants and the logged in user's plot from express and passes them to the page as data
 export async function load({ locals, cookies }) {
   if (!locals.user) {
     return {

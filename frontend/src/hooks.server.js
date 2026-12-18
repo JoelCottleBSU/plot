@@ -1,6 +1,5 @@
 import { callExpress } from "#lib/server/api.js";
 
-//svelte kit runs this before every request (every page and form) - it reads the session cookie, asks express /api/me who the token belongs to, and puts that user in event.locals.user (or null) so every page knows who is logged in - if express doesn't recognise the token the cookie is deleted
 export async function handle({ event, resolve }) {
   event.locals.user = null;
 

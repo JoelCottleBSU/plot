@@ -1,5 +1,4 @@
 
-//takes in the number of one cell, how many columns the grid has and how many cells there are in total, then checks each side (left, right, above, below) is actually on the grid and not past an edge - returns the list of neighbouring cell numbers
 function neighbourIndexes(index, cols, total) {
   const neighbours = [];
   if (index % cols !== 0) neighbours.push(index - 1);
@@ -9,7 +8,6 @@ function neighbourIndexes(index, cols, total) {
   return neighbours;
 }
 
-//takes in two neighbouring plants (the full plant objects from plants.json) and checks their lists of bad and good neighbour ids - if either has the other in its bad list it returns "bad", otherwise if either has the other in its good list it returns "good", and if neither it returns "neutral"
 function relationship(plantA, plantB) {
   if (
     plantA.badNeighbours.includes(plantB.id) ||
@@ -26,7 +24,6 @@ function relationship(plantA, plantB) {
   return "neutral";
 }
 
-//checks what would happen if a plant was put in this cell - finds the plant from its id, then loops over each neighbouring cell and asks relationship if the pair is good, bad or neutral - the state is "bad" if any neighbour is bad, otherwise "good" if any is good, otherwise "neutral" - returns the state and a list of reasons
 export function checkPlacement(cells, index, plantId, cols, plants) {
   const plant = plants.find((p) => p.id === plantId);
   if (!plant) return { state: "neutral", reasons: [] };
@@ -53,7 +50,6 @@ export function checkPlacement(cells, index, plantId, cols, plants) {
   return { state, reasons };
 }
 
-//counts the good and bad neighbour pairs across the whole plot - each cell only looks right and down, so every touching pair is counted once - returns the totals
 export function plotHealth(cells, cols, plants) {
   let good = 0;
   let bad = 0;

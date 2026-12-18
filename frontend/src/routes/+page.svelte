@@ -21,24 +21,20 @@
   let view = $derived(seasonView(cells, sowDays, data.plants, day));
   let saveForm;
 
-  //works out whether putting the dragged plant in this cell would be good, bad or neutral for its neighbours - used to colour the cells while dragging
   function cellState(index) {
     if (!draggedId) return "neutral";
     return checkPlacement(cells, index, draggedId, data.cols, data.plants).state;
   }
 
-  //runs when a plant starts being dragged - attaches the plant's id to the drag and remembers which plant it is
   function dragStart(event, plantId) {
     event.dataTransfer.setData("text/plain", plantId);
     draggedId = plantId;
   }
 
-  //runs when a drag ends - clears the dragged plant so the highlights go away
   function dragEnd() {
     draggedId = null;
   }
 
-  //runs when a plant is dropped on a cell - works out the reasons, puts the plant in that cell and records the slider day as the day it was planted, then submits the hidden form to save
   async function drop(event, index) {
     event.preventDefault();
     const plantId = event.dataTransfer.getData("text/plain");
@@ -50,7 +46,6 @@
     saveForm.requestSubmit();
   }
 
-  //runs when the start date is changed - day 0 of the simulation moves to the new date, then saves
   async function changeStartDate(newDate) {
     if (!newDate) return;
     startDate = newDate;
@@ -58,7 +53,6 @@
     saveForm.requestSubmit();
   }
 
-  //runs when a cell is clicked - empties it, then saves
   async function clearCell(index) {
     cells = cells.with(index, null);
     sowDays = sowDays.with(index, null);
